@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroScan — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --cream: #faf8f4;
+  --white: #ffffff;
+  --ink: #0f1117;
+  --ink-60: #555b6e;
+  --ink-30: #a8adbc;
+  --ink-10: #eceef3;
+  --teal: #0d9488;
+  --teal-light: #f0fdfa;
+  --teal-mid: #ccfbf1;
+  --coral: #f43f5e;
+  --coral-light: #fff1f2;
+  --amber: #f59e0b;
+  --amber-light: #fffbeb;
+  --blue: #3b82f6;
+  --blue-light: #eff6ff;
+  --purple: #8b5cf6;
+  --purple-light: #f5f3ff;
+  --green: #22c55e;
+  --border: #e4e7ef;
+  --sidebar: #111827;
+  --shadow-sm: 0 1px 3px rgba(15,17,23,0.06);
+  --shadow-md: 0 4px 16px rgba(15,17,23,0.08), 0 2px 6px rgba(15,17,23,0.04);
+  --font: 'Plus Jakarta Sans', sans-serif;
+  --serif: 'Instrument Serif', serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+body { font-family: var(--font); background: var(--cream); color: var(--ink); display: flex; min-height: 100vh; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 240px; min-height: 100vh;
+  background: var(--sidebar);
+  display: flex; flex-direction: column;
+  position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+  overflow-y: auto;
+}
+
+.sb-logo {
+  display: flex; align-items: center; gap: 0.625rem;
+  padding: 1.5rem 1.5rem 1rem;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 0.5rem;
+}
+
+.sb-logo-mark {
+  width: 32px; height: 32px;
+  background: var(--teal);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+
+.sb-logo-text {
+  font-size: 1rem; font-weight: 800;
+  color: white; letter-spacing: -0.03em;
+}
+
+.sb-logo-text span { color: #2dd4bf; }
+
+.sb-section { padding: 0.5rem 1rem; margin-bottom: 0.25rem; }
+.sb-section-label {
+  font-size: 0.68rem; font-weight: 700;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0 0.5rem; margin-bottom: 0.375rem;
+}
+
+.sb-nav { list-style: none; }
+.sb-nav li + li { margin-top: 2px; }
+
+.sb-nav a {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 0.875rem; font-weight: 500;
+  color: rgba(255,255,255,0.55);
+  transition: all 0.15s;
+  cursor: pointer;
+}
+
+.sb-nav a .icon { font-size: 1.05rem; width: 20px; text-align: center; }
+
+.sb-nav a:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
+.sb-nav a.active { background: rgba(13,148,136,0.2); color: white; }
+.sb-nav a.active .icon { filter: none; }
+
+.sb-bottom {
+  margin-top: auto;
+  padding: 1rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.sb-student-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 0.875rem;
+}
+
+.sb-avatar {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; margin-bottom: 0.625rem;
+}
+
+.sb-student-name {
+  font-size: 0.875rem; font-weight: 700;
+  color: white; line-height: 1.3;
+}
+
+.sb-student-id {
+  font-size: 0.72rem; color: rgba(255,255,255,0.4);
+  font-family: var(--mono); margin-top: 0.2rem;
+}
+
+.sb-logout {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin-top: 0.75rem; padding-top: 0.75rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 0.8rem; color: rgba(255,255,255,0.4);
+  cursor: pointer; transition: color 0.15s;
+  background: none; border-left: none; border-right: none; border-bottom: none;
+  font-family: var(--font); width: 100%; text-align: left;
+}
+
+.sb-logout:hover { color: var(--coral); }
+
+/* ─── MAIN CONTENT ─── */
+.main { margin-left: 240px; flex: 1; min-height: 100vh; }
+
+/* ─── TOP HEADER ─── */
+.top-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+
+.page-title { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.02em; }
+.page-sub { font-size: 0.8rem; color: var(--ink-60); margin-top: 0.1rem; }
+
+.header-right { display: flex; align-items: center; gap: 0.875rem; }
+
+.print-btn {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: var(--cream);
+  border: 1.5px solid var(--border);
+  color: var(--ink-60);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-family: var(--font);
+  font-size: 0.825rem; font-weight: 600;
+  cursor: pointer; transition: all 0.15s;
+}
+
+.print-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+.risk-badge-nav {
+  padding: 0.375rem 1rem;
+  border-radius: 100px;
+  font-size: 0.8rem; font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* ─── CONTENT AREA ─── */
+.content { padding: 2rem; }
+
+/* Loading */
+#loading {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 60vh; gap: 1.25rem;
+}
+
+.load-ring {
+  width: 52px; height: 52px;
+  border: 3px solid var(--border);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.load-txt { font-size: 0.875rem; color: var(--ink-60); }
+
+#tab-content { display: none; }
+
+/* ─── TAB SYSTEM ─── */
+.tabs {
+  display: flex; gap: 0;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 1.75rem;
+  width: fit-content;
+}
+
+.tab-btn {
+  padding: 0.6rem 1.25rem;
+  border-radius: 9px;
+  font-family: var(--font);
+  font-size: 0.85rem; font-weight: 600;
+  color: var(--ink-60);
+  background: none; border: none;
+  cursor: pointer; transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.tab-btn:hover { color: var(--ink); }
+.tab-btn.active { background: var(--teal); color: white; box-shadow: 0 2px 8px rgba(13,148,136,0.25); }
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ─── PROFILE BANNER ─── */
+.profile-banner {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.banner-top {
+  background: linear-gradient(135deg, var(--sidebar) 0%, #1e3a5f 100%);
+  padding: 2rem 2rem 3.5rem;
+  position: relative; overflow: hidden;
+}
+
+.banner-top::after {
+  content: '🧠';
+  position: absolute;
+  right: 2rem; top: 50%; transform: translateY(-50%);
+  font-size: 6rem; opacity: 0.06;
+  user-select: none;
+}
+
+/* Dot pattern */
+.banner-top::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.banner-name {
+  font-family: var(--serif);
+  font-size: 2rem; color: white;
+  letter-spacing: -0.02em; position: relative; z-index: 1;
+}
+
+.banner-meta {
+  display: flex; flex-wrap: wrap; gap: 0.75rem;
+  margin-top: 0.75rem; position: relative; z-index: 1;
+}
+
+.banner-tag {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.8);
+  padding: 0.3rem 0.75rem;
+  border-radius: 100px;
+  font-size: 0.78rem; font-family: var(--mono);
+}
+
+.banner-bottom {
+  display: flex; gap: 0; margin-top: -1px;
+}
+
+.banner-score-strip {
+  flex: 1; display: flex; align-items: center; gap: 1rem;
+  padding: 1.125rem 2rem;
+  border-right: 1px solid var(--border);
+  transition: background 0.15s;
+}
+
+.banner-score-strip:last-child { border-right: none; }
+.banner-score-strip:hover { background: var(--cream); }
+
+.bss-icon { font-size: 1.25rem; }
+
+.bss-info {}
+.bss-label { font-size: 0.72rem; font-weight: 700; color: var(--ink-60); text-transform: uppercase; letter-spacing: 0.07em; }
+.bss-val { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.bss-interp { font-size: 0.72rem; font-weight: 600; margin-top: 0.15rem; }
+
+/* ─── RISK METER ─── */
+.risk-meter-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.75rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.section-title {
+  font-size: 0.9rem; font-weight: 700;
+  color: var(--ink); margin-bottom: 0.3rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+
+.section-title-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+
+.section-caption {
+  font-size: 0.8rem; color: var(--ink-60); margin-bottom: 1.25rem;
+}
+
+/* Gauge */
+.gauge-wrap { position: relative; width: 200px; margin: 0 auto 1rem; }
+.gauge-wrap svg { width: 100%; }
+
+.gauge-label {
+  position: absolute;
+  bottom: 10px; left: 50%; transform: translateX(-50%);
+  text-align: center;
+}
+
+.gauge-val { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.gauge-sub { font-size: 0.7rem; color: var(--ink-60); font-family: var(--mono); margin-top: 0.1rem; }
+
+/* ─── CARDS GRID ─── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-lg { border-radius: 20px; padding: 1.75rem; }
+
+canvas { max-height: 260px; }
+
+/* ─── SCORE GAUGES ─── */
+.score-gauge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-bottom: 1.5rem; }
+
+.sg-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.375rem;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s;
+}
+
+.sg-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+.sg-icon { font-size: 1.5rem; margin-bottom: 0.625rem; }
+.sg-label { font-size: 0.72rem; font-weight: 700; color: var(--ink-60); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.75rem; }
+
+.sg-ring { position: relative; width: 88px; height: 88px; margin: 0 auto 0.75rem; }
+.sg-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.sg-ring-bg { fill: none; stroke: var(--border); stroke-width: 7; }
+.sg-ring-fill { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 245; stroke-dashoffset: 245; transition: stroke-dashoffset 1.2s ease; }
+
+.sg-val-wrap {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+
+.sg-val { font-size: 1.375rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.sg-pct { font-size: 0.65rem; color: var(--ink-30); font-family: var(--mono); }
+
+.sg-interp { font-size: 0.72rem; font-weight: 700; }
+
+/* ─── COMPARISON TABLE ─── */
+.comp-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.comp-table th {
+  text-align: left; padding: 0.6rem 0.75rem;
+  font-size: 0.72rem; font-weight: 700; color: var(--ink-60);
+  text-transform: uppercase; letter-spacing: 0.07em;
+  border-bottom: 2px solid var(--border);
+  background: var(--cream);
+}
+.comp-table td { padding: 0.75rem 0.75rem; border-bottom: 1px solid var(--border); }
+.comp-table tr:last-child td { border-bottom: none; }
+.comp-table tr:hover td { background: var(--cream); }
+
+.sc-chip {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
+  font-size: 0.8rem; font-weight: 700;
+  font-family: var(--mono);
+}
+
+.diff-chip {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 5px;
+  font-size: 0.75rem; font-weight: 600;
+}
+
+.diff-up { background: #dcfce7; color: #15803d; }
+.diff-down { background: #fee2e2; color: #dc2626; }
+.diff-eq { background: var(--ink-10); color: var(--ink-60); }
+
+/* ─── PROGRESS BARS ─── */
+.prog-item { margin-bottom: 1.125rem; }
+.prog-item:last-child { margin-bottom: 0; }
+.prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
+.prog-name { font-size: 0.85rem; font-weight: 600; }
+.prog-val { font-size: 0.85rem; font-weight: 700; font-family: var(--mono); }
+
+.prog-bar {
+  height: 8px; background: var(--border);
+  border-radius: 4px; overflow: hidden;
+}
+
+.prog-fill {
+  height: 100%; border-radius: 4px;
+  transition: width 1.2s cubic-bezier(0.16,1,0.3,1);
+  width: 0;
+}
+
+/* ─── SUGGESTIONS ─── */
+.suggestion {
+  display: flex; gap: 1rem;
+  padding: 1rem 1.125rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 0.75rem;
+  background: var(--cream);
+  transition: all 0.15s;
+}
+
+.suggestion:last-child { margin-bottom: 0; }
+.suggestion:hover { border-color: var(--teal); background: var(--teal-light); }
+
+.sug-icon { font-size: 1.5rem; flex-shrink: 0; }
+.sug-area { font-size: 0.82rem; font-weight: 700; color: var(--teal); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.sug-tip { font-size: 0.875rem; color: var(--ink-60); line-height: 1.6; }
+
+/* ─── ML MODEL SECTION ─── */
+.model-card {
+  background: var(--sidebar);
+  border-radius: 16px;
+  padding: 1.5rem;
+  color: white;
+}
+
+.model-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.model-name { font-size: 0.85rem; font-weight: 700; color: rgba(255,255,255,0.9); }
+.model-type { font-size: 0.72rem; color: rgba(255,255,255,0.4); font-family: var(--mono); margin-top: 0.15rem; }
+
+.model-prediction {
+  font-size: 1.375rem; font-weight: 800;
+  letter-spacing: -0.02em; margin-bottom: 1rem;
+}
+
+.prob-bars {}
+.prob-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+.prob-label { font-size: 0.75rem; color: rgba(255,255,255,0.55); width: 70px; flex-shrink: 0; }
+.prob-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+.prob-bar-fill { height: 100%; border-radius: 3px; transition: width 1.2s ease; width: 0; }
+.prob-pct { font-size: 0.75rem; font-family: var(--mono); color: rgba(255,255,255,0.7); width: 36px; text-align: right; }
+
+/* ─── FEATURE IMPORTANCE ─── */
+.fi-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.875rem; }
+.fi-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-60); width: 120px; flex-shrink: 0; }
+.fi-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.fi-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--teal), var(--blue)); transition: width 1.2s ease; width: 0; }
+.fi-pct { font-size: 0.8rem; font-family: var(--mono); color: var(--ink); width: 36px; text-align: right; }
+
+/* ─── HISTOGRAM ─── */
+.hist-mini { display: flex; align-items: flex-end; gap: 2px; height: 60px; margin-top: 0.75rem; }
+.hist-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.hist-bar { width: 100%; border-radius: 3px 3px 0 0; transition: height 0.8s ease; min-height: 2px; }
+
+/* ─── ALERT BANNER ─── */
+.alert {
+  display: flex; gap: 1rem; align-items: flex-start;
+  padding: 1.125rem 1.25rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  border: 1px solid;
+}
+
+.alert-warn { background: var(--amber-light); border-color: #fde68a; color: #78350f; }
+.alert-info { background: var(--teal-light); border-color: var(--teal-mid); color: #134e4a; }
+.alert-danger { background: var(--coral-light); border-color: #fecdd3; color: #881337; }
+
+.alert-icon { font-size: 1.25rem; flex-shrink: 0; }
+.alert-body { font-size: 0.875rem; line-height: 1.6; }
+.alert-body strong { font-weight: 700; }
+
+/* ─── RISK COLORS ─── */
+.risk-low { background: #dcfce7; color: #15803d; }
+.risk-moderate { background: #fef3c7; color: #92400e; }
+.risk-high { background: #fee2e2; color: #991b1b; }
+
+/* ─── PRINT ─── */
+@media print {
+  .sidebar, .top-header, .tabs, .print-btn { display: none !important; }
+  .main { margin-left: 0; }
+  .content { padding: 1rem; }
+  .tab-pane { display: block !important; page-break-inside: avoid; }
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  .sidebar { width: 60px; }
+  .sb-logo-text, .sb-section-label, .sb-nav a span, .sb-student-name, .sb-student-id { display: none; }
+  .main { margin-left: 60px; }
+  .grid-2, .grid-3, .grid-4, .score-gauge-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <a href="/" class="sb-logo">
+    <div class="sb-logo-mark">🧠</div>
+    <span class="sb-logo-text">Neuro<span>Scan</span></span>
+  </a>
+
+  <div class="sb-section">
+    <div class="sb-section-label">Navigation</div>
+    <ul class="sb-nav">
+      <li><a href="#" onclick="switchTab('overview'); return false;" class="active" id="nav-overview">
+        <span class="icon">📊</span><span>Overview</span>
+      </a></li>
+      <li><a href="#" onclick="switchTab('scores'); return false;" id="nav-scores">
+        <span class="icon">📈</span><span>Scores</span>
+      </a></li>
+      <li><a href="#" onclick="switchTab('ml'); return false;" id="nav-ml">
+        <span class="icon">🤖</span><span>ML Analysis</span>
+      </a></li>
+      <li><a href="#" onclick="switchTab('compare'); return false;" id="nav-compare">
+        <span class="icon">📐</span><span>Comparison</span>
+      </a></li>
+      <li><a href="#" onclick="switchTab('report'); return false;" id="nav-report">
+        <span class="icon">📋</span><span>Report</span>
+      </a></li>
+    </ul>
+  </div>
+
+  <div class="sb-bottom">
+    <div class="sb-student-card">
+      <div class="sb-avatar" id="sb-avatar">👤</div>
+      <div class="sb-student-name" id="sb-name">Loading...</div>
+      <div class="sb-student-id" id="sb-id">---</div>
+    </div>
+    <button class="sb-logout" onclick="logout()">← Sign Out</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="top-header">
+    <div>
+      <div class="page-title" id="hdr-title">Assessment Dashboard</div>
+      <div class="page-sub" id="hdr-sub">Loading student data…</div>
+    </div>
+    <div class="header-right">
+      <button class="print-btn" onclick="window.print()">🖨️ Print Report</button>
+      <div class="risk-badge-nav" id="hdr-risk-badge">—</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Loading -->
+    <div id="loading">
+      <div class="load-ring"></div>
+      <p class="load-txt">Loading your assessment data…</p>
+    </div>
+
+    <!-- ALL TAB CONTENT -->
+    <div id="tab-content">
+
+      <!-- TAB BUTTONS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('overview')" id="tbtn-overview">📊 Overview</button>
+        <button class="tab-btn" onclick="switchTab('scores')" id="tbtn-scores">📈 Detailed Scores</button>
+        <button class="tab-btn" onclick="switchTab('ml')" id="tbtn-ml">🤖 ML Analysis</button>
+        <button class="tab-btn" onclick="switchTab('compare')" id="tbtn-compare">📐 Comparisons</button>
+        <button class="tab-btn" onclick="switchTab('report')" id="tbtn-report">📋 Report</button>
+      </div>
+
+      <!-- ══════════ OVERVIEW TAB ══════════ -->
+      <div class="tab-pane active" id="tab-overview">
+
+        <!-- Profile Banner -->
+        <div class="profile-banner">
+          <div class="banner-top">
+            <div class="banner-name" id="b-name">—</div>
+            <div class="banner-meta" id="b-meta"></div>
+          </div>
+          <div class="banner-bottom" id="b-strips"></div>
+        </div>
+
+        <!-- Risk + Percentile + Suggestions row -->
+        <div class="grid-3" style="margin-bottom:1.5rem;">
+
+          <!-- Risk Meter -->
+          <div class="risk-meter-card card">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--coral)"></div>Overall Risk Level</div>
+            <div class="section-caption">Weighted composite across all domains</div>
+            <div class="gauge-wrap">
+              <svg viewBox="0 0 200 120">
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#22c55e"/>
+                    <stop offset="50%" stop-color="#f59e0b"/>
+                    <stop offset="100%" stop-color="#ef4444"/>
+                  </linearGradient>
+                </defs>
+                <!-- Track arc -->
+                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e4e7ef" stroke-width="14" stroke-linecap="round"/>
+                <!-- Colored arc -->
+                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round" opacity="0.25"/>
+                <!-- Needle -->
+                <g id="gauge-needle" style="transform-origin:100px 100px; transform:rotate(-90deg); transition:transform 1.5s cubic-bezier(0.16,1,0.3,1);">
+                  <line x1="100" y1="100" x2="100" y2="28" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="100" cy="100" r="6" fill="var(--ink)"/>
+                </g>
+                <!-- Labels -->
+                <text x="16" y="118" font-size="10" fill="#22c55e" font-family="Plus Jakarta Sans" font-weight="700">Low</text>
+                <text x="85" y="24" font-size="10" fill="#f59e0b" font-family="Plus Jakarta Sans" font-weight="700">Mod</text>
+                <text x="164" y="118" font-size="10" fill="#ef4444" font-family="Plus Jakarta Sans" font-weight="700">High</text>
+              </svg>
+              <div class="gauge-label">
+                <div class="gauge-val" id="gauge-val">—</div>
+                <div class="gauge-sub" id="gauge-sub">risk score</div>
+              </div>
+            </div>
+            <div style="text-align:center;">
+              <span class="risk-badge-nav" id="gauge-risk-badge" style="font-size:0.9rem;padding:0.5rem 1.5rem;border-radius:100px;">—</span>
+            </div>
+          </div>
+
+          <!-- Percentile Ring -->
+          <div class="card" style="text-align:center;">
+            <div class="section-title" style="justify-content:center;"><div class="section-title-dot" style="background:var(--blue)"></div>Percentile Rank</div>
+            <div class="section-caption" style="text-align:center;">vs. 3,000+ dataset students</div>
+            <div style="position:relative;width:140px;height:140px;margin:0.75rem auto;">
+              <svg viewBox="0 0 140 140" style="width:100%;height:100%;transform:rotate(-90deg);">
+                <circle cx="70" cy="70" r="56" fill="none" stroke="var(--border)" stroke-width="10"/>
+                <circle cx="70" cy="70" r="56" fill="none" stroke="var(--blue)" stroke-width="10"
+                  stroke-dasharray="352" stroke-dashoffset="352" id="perc-circle" stroke-linecap="round"
+                  style="transition:stroke-dashoffset 1.4s cubic-bezier(0.16,1,0.3,1)"/>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <div style="font-size:2rem;font-weight:800;letter-spacing:-0.04em;" id="perc-val">—</div>
+                <div style="font-size:0.65rem;color:var(--ink-30);font-family:var(--mono);margin-top:-2px;">percentile</div>
+              </div>
+            </div>
+            <p style="font-size:0.8rem;color:var(--ink-60);line-height:1.5;" id="perc-desc">—</p>
+          </div>
+
+          <!-- Quick stats -->
+          <div class="card">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--teal)"></div>Quick Insights</div>
+            <div class="section-caption">Key highlights from your assessment</div>
+            <div style="display:flex;flex-direction:column;gap:0.875rem;margin-top:0.5rem;" id="quick-insights"></div>
+          </div>
+        </div>
+
+        <!-- Score mini-bars -->
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--teal)"></div>Domain Scores</div>
+            <div class="section-caption">Your performance across all four assessment areas</div>
+            <div id="prog-bars" style="margin-top:0.75rem;"></div>
+          </div>
+          <div class="card">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--purple)"></div>Radar Analysis</div>
+            <div class="section-caption">Your scores vs. grade-level average</div>
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Alert + Suggestions -->
+        <div id="risk-alert"></div>
+
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div class="section-title"><div class="section-title-dot" style="background:var(--amber)"></div>Recommendations</div>
+          <div class="section-caption">Evidence-based suggestions based on your scores</div>
+          <div id="suggestions" style="margin-top:0.875rem;"></div>
+        </div>
+
+      </div>
+
+      <!-- ══════════ SCORES TAB ══════════ -->
+      <div class="tab-pane" id="tab-scores">
+        <div class="score-gauge-grid" id="score-gauges"></div>
+
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--teal)"></div>Score Distribution in Dataset</div>
+            <div class="section-caption">Where your score falls among all students</div>
+            <canvas id="histChart" style="max-height:220px;"></canvas>
+          </div>
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--blue)"></div>Your Scores vs Dataset Average</div>
+            <div class="section-caption">Comparison against the full dataset mean</div>
+            <canvas id="barChart" style="max-height:220px;"></canvas>
+          </div>
+        </div>
+
+        <div class="card card-lg">
+          <div class="section-title"><div class="section-title-dot" style="background:var(--purple)"></div>Detailed Score Breakdown</div>
+          <div class="section-caption">Full interpretation of each assessment domain</div>
+          <div id="score-detail-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:1.25rem;margin-top:1.25rem;"></div>
+        </div>
+      </div>
+
+      <!-- ══════════ ML TAB ══════════ -->
+      <div class="tab-pane" id="tab-ml">
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="model-card">
+            <div class="model-header">
+              <div>
+                <div class="model-name">Random Forest Classifier</div>
+                <div class="model-type">n_estimators=150 · max_depth=10</div>
+              </div>
+              <div style="font-size:1.5rem;">🌲</div>
+            </div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-bottom:0.5rem;">PREDICTION</div>
+            <div class="model-prediction" id="rf-pred">—</div>
+            <div class="prob-bars" id="rf-proba"></div>
+          </div>
+          <div class="model-card" style="background:#1e3a5f;">
+            <div class="model-header">
+              <div>
+                <div class="model-name">Gradient Boosting Classifier</div>
+                <div class="model-type">n_estimators=100 · learning_rate=0.1</div>
+              </div>
+              <div style="font-size:1.5rem;">⚡</div>
+            </div>
+            <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);margin-bottom:0.5rem;">PREDICTION</div>
+            <div class="model-prediction" id="gb-pred">—</div>
+            <div class="prob-bars" id="gb-proba"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--teal)"></div>Feature Importance</div>
+            <div class="section-caption">Which test domains most influence the RF model's prediction</div>
+            <div id="feat-importance" style="margin-top:1rem;"></div>
+          </div>
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--purple)"></div>Risk Probability (RF Model)</div>
+            <div class="section-caption">Confidence distribution across risk categories</div>
+            <canvas id="probChart" style="max-height:240px;"></canvas>
+          </div>
+        </div>
+
+        <div class="card card-lg">
+          <div class="section-title"><div class="section-title-dot" style="background:var(--amber)"></div>Dataset Risk Distribution</div>
+          <div class="section-caption">Risk profile across all 3,000 students in the dataset</div>
+          <div class="grid-2" style="gap:2rem;align-items:center;margin-top:1rem;">
+            <canvas id="riskDistChart" style="max-height:240px;"></canvas>
+            <div id="risk-dist-table"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ COMPARE TAB ══════════ -->
+      <div class="tab-pane" id="tab-compare">
+        <div class="alert alert-info" style="margin-bottom:1.5rem;">
+          <span class="alert-icon">ℹ️</span>
+          <div class="alert-body">Comparisons are calculated against peers in the dataset sharing your <strong>grade</strong>, <strong>age group</strong>, and <strong>school</strong>. These benchmarks help contextualize your performance.</div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--teal)"></div>Grade-Level Comparison</div>
+            <div class="section-caption" id="grade-comp-sub">—</div>
+            <canvas id="gradeCompChart" style="max-height:240px;margin-top:1rem;"></canvas>
+          </div>
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--blue)"></div>Score Comparison Table</div>
+            <div class="section-caption">Your scores vs. grade, age, and school peers</div>
+            <table class="comp-table" style="margin-top:1rem;" id="comp-table-el"></table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--purple)"></div>School Peer Comparison</div>
+            <div class="section-caption" id="school-comp-sub">—</div>
+            <canvas id="schoolChart" style="max-height:220px;margin-top:1rem;"></canvas>
+          </div>
+          <div class="card card-lg">
+            <div class="section-title"><div class="section-title-dot" style="background:var(--amber)"></div>School Risk Profile</div>
+            <div class="section-caption" id="school-risk-sub">—</div>
+            <canvas id="schoolRiskChart" style="max-height:220px;margin-top:1rem;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ REPORT TAB ══════════ -->
+      <div class="tab-pane" id="tab-report">
+        <div class="alert alert-warn" style="margin-bottom:1.5rem;">
+          <span class="alert-icon">⚠️</span>
+          <div class="alert-body"><strong>Screening Tool Only.</strong> This report is generated for informational purposes and <strong>is not a clinical diagnosis</strong>. Formal assessment of dyslexia or attention disorders requires evaluation by a qualified educational psychologist or specialist.</div>
+        </div>
+
+        <div class="card card-lg" style="margin-bottom:1.5rem;" id="report-card">
+          <!-- Report generated dynamically -->
+        </div>
+
+        <div class="card card-lg">
+          <div class="section-title"><div class="section-title-dot" style="background:var(--coral)"></div>Professional Evaluation Note</div>
+          <div class="section-caption">Generated by the assessment system based on risk profile</div>
+          <div style="margin-top:1rem;padding:1.25rem;background:var(--cream);border-radius:12px;border:1px solid var(--border);">
+            <p style="font-size:0.9375rem;line-height:1.75;color:var(--ink-60);" id="report-eval">—</p>
+          </div>
+          <div style="margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+            <p style="font-size:0.8rem;color:var(--ink-30);line-height:1.6;">
+              📅 Assessment Date: <span id="report-date" style="font-family:var(--mono);color:var(--ink-60);">—</span> &nbsp;|&nbsp;
+              🏫 School: <span id="report-school" style="font-family:var(--mono);color:var(--ink-60);">—</span> &nbsp;|&nbsp;
+              🆔 Child ID: <span id="report-cid" style="font-family:var(--mono);color:var(--ink-60);">—</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end tab-content -->
+  </div><!-- end content -->
+</main>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// FIX 2 (ChatGPT suggestion): Data injected directly by Flask via
+// render_template — NO extra API/fetch call needed!
+// ══════════════════════════════════════════════════════════════════
+const STUDENT_DATA = {{ d | tojson }};
+const STATS        = {{ d | tojson }};
+
+Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+Chart.defaults.color = '#555b6e';
+Chart.defaults.borderColor = '#e4e7ef';
+
+const RISK_COLORS = { Low: '#22c55e', Moderate: '#f59e0b', High: '#ef4444' };
+const RISK_BG    = { Low: '#dcfce7', Moderate: '#fef3c7', High: '#fee2e2' };
+const RISK_TEXT  = { Low: '#15803d', Moderate: '#92400e', High: '#991b1b' };
+
+let charts = {};
+
+function logout() { window.location.href = '/logout'; }
+
+// ── Tab switching ──────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sb-nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('tbtn-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────
+function scoreColor(s) {
+  if (s >= 80) return '#10b981';
+  if (s >= 65) return '#3b82f6';
+  if (s >= 50) return '#f59e0b';
+  return '#ef4444';
+}
+function scoreLabel(s) {
+  if (s >= 80) return 'Excellent';
+  if (s >= 65) return 'Good';
+  if (s >= 50) return 'Average';
+  return 'Below Average';
+}
+function diff(a, b) {
+  const d = (a - b).toFixed(1);
+  if (d > 0) return `<span class="diff-chip diff-up">▲ +${d}</span>`;
+  if (d < 0) return `<span class="diff-chip diff-down">▼ ${d}</span>`;
+  return `<span class="diff-chip diff-eq">= ${d}</span>`;
+}
+function makeChart(id, config) {
+  if (charts[id]) { charts[id].destroy(); }
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+
+// ══════════════════════════════════════════════════
+// POPULATE — renders all dashboard sections from d
+// Data injected by Flask via render_template (d variable)
+// ══════════════════════════════════════════════════
+function populate(d) {
+  const s = d.scores;
+  const dsAvg = d.ds_avg || {};
+
+  // ── Sidebar + header ──
+  document.getElementById('sb-name').textContent   = d.name;
+  document.getElementById('sb-id').textContent     = d.child_id;
+  document.getElementById('sb-avatar').textContent = d.gender === 'Female' ? '👧' : '👦';
+  document.getElementById('hdr-title').textContent = d.name + '\u2019s Report';
+  document.getElementById('hdr-sub').textContent   = `${d.child_id} \u00b7 Grade ${d.grade} \u00b7 Age ${d.age} \u00b7 ${d.school}`;
+  const rb = document.getElementById('hdr-risk-badge');
+  rb.textContent = d.actual_risk.toUpperCase();
+  rb.className   = 'risk-badge-nav risk-' + d.actual_risk.toLowerCase();
+
+  // ── Profile banner ──
+  document.getElementById('b-name').textContent = d.name;
+  document.getElementById('b-meta').innerHTML   =
+    [`🆔 ${d.child_id}`,`📅 Age: ${d.age}`,`📚 Grade: ${d.grade}`,
+     `🏫 ${d.school}`,`⚧ ${d.gender}`,`📆 ${d.date}`]
+    .map(m=>`<span class="banner-tag">${m}</span>`).join('');
+  document.getElementById('b-strips').innerHTML = [
+    {icon:'📖',label:'Reading',    val:s.reading},
+    {icon:'🔊',label:'Phonological',val:s.phonological},
+    {icon:'🧩',label:'Memory',     val:s.memory},
+    {icon:'🎯',label:'Attention',  val:s.attention}
+  ].map(st=>`
+    <div class="banner-score-strip">
+      <div class="bss-icon">${st.icon}</div>
+      <div class="bss-info">
+        <div class="bss-label">${st.label}</div>
+        <div class="bss-val" style="color:${scoreColor(st.val)}">${st.val}</div>
+        <div class="bss-interp" style="color:${scoreColor(st.val)}">${scoreLabel(st.val)}</div>
+      </div>
+    </div>`).join('');
+
+  // ── Risk gauge needle ──
+  const angle = -90 + (d.weighted_risk / 100) * 180;
+  document.getElementById('gauge-needle').style.transform = `rotate(${angle}deg)`;
+  document.getElementById('gauge-val').textContent        = d.weighted_risk;
+  document.getElementById('gauge-val').style.color        = RISK_COLORS[d.actual_risk];
+  document.getElementById('gauge-sub').textContent        = 'risk score (0\u2013100)';
+  const grb = document.getElementById('gauge-risk-badge');
+  grb.textContent    = d.actual_risk;
+  grb.style.cssText += `;background:${RISK_BG[d.actual_risk]};color:${RISK_TEXT[d.actual_risk]};border:1px solid ${RISK_COLORS[d.actual_risk]}55`;
+
+  // ── Percentile ring ──
+  setTimeout(()=>{
+    document.getElementById('perc-val').textContent = Math.round(d.percentile);
+    document.getElementById('perc-circle').style.strokeDashoffset = 352-(352*d.percentile/100);
+  }, 400);
+  document.getElementById('perc-desc').textContent =
+    `You scored higher than ${Math.round(d.percentile)}% of students in the dataset.`;
+
+  // ── Quick insights ──
+  document.getElementById('quick-insights').innerHTML = [
+    {icon:'💪',label:'Strongest Area', val: d.strongest.charAt(0).toUpperCase()+d.strongest.slice(1), color:'var(--teal)'},
+    {icon:'⚠️',label:'Needs Attention', val: d.weakest.charAt(0).toUpperCase()+d.weakest.slice(1),   color:'var(--coral)'},
+    {icon:'📊',label:'Overall Average', val: d.student_avg+'/100', color:'var(--blue)'},
+    {icon:'🤖',label:'ML Prediction',   val: d.ml_risk,            color:'var(--purple)'},
+  ].map(i=>`
+    <div style="display:flex;align-items:center;gap:.75rem;padding:.75rem;background:var(--cream);border-radius:10px;border:1px solid var(--border);">
+      <span style="font-size:1.1rem">${i.icon}</span>
+      <div>
+        <div style="font-size:.72rem;font-weight:700;color:var(--ink-30);text-transform:uppercase;letter-spacing:.06em">${i.label}</div>
+        <div style="font-size:.875rem;font-weight:700;color:${i.color};margin-top:.1rem">${i.val}</div>
+      </div>
+    </div>`).join('');
+
+  // ── Progress bars ──
+  document.getElementById('prog-bars').innerHTML = [
+    {label:'Reading',      val:s.reading,      color:'#0d9488'},
+    {label:'Phonological', val:s.phonological, color:'#3b82f6'},
+    {label:'Memory',       val:s.memory,       color:'#8b5cf6'},
+    {label:'Attention',    val:s.attention,    color:'#f59e0b'},
+  ].map(b=>`
+    <div class="prog-item">
+      <div class="prog-header">
+        <span class="prog-name">${b.label}</span>
+        <span class="prog-val" style="color:${scoreColor(b.val)}">${b.val}<span style="font-size:.72rem;font-weight:400;color:var(--ink-30)"> / 100</span></span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" data-w="${b.val}" style="background:${b.color}"></div></div>
+    </div>`).join('');
+  setTimeout(()=>{ document.querySelectorAll('.prog-fill').forEach(el=>el.style.width=el.dataset.w+'%'); }, 300);
+
+  // ── Risk alert ──
+  const alertEl = document.getElementById('risk-alert');
+  if (d.actual_risk==='High')
+    alertEl.innerHTML=`<div class="alert alert-danger" style="margin-bottom:1.5rem"><span class="alert-icon">🚨</span><div class="alert-body"><strong>High Risk Detected.</strong> Significant indicators have been identified. We strongly recommend a comprehensive psycho-educational evaluation.</div></div>`;
+  else if (d.actual_risk==='Moderate')
+    alertEl.innerHTML=`<div class="alert alert-warn" style="margin-bottom:1.5rem"><span class="alert-icon">⚠️</span><div class="alert-body"><strong>Moderate Risk Indicators.</strong> Structured academic monitoring and follow-up screening within 3–6 months is recommended.</div></div>`;
+  else
+    alertEl.innerHTML=`<div class="alert alert-info" style="margin-bottom:1.5rem"><span class="alert-icon">✅</span><div class="alert-body"><strong>Low Risk Profile.</strong> Scores are within the expected range. Continue monitoring and encourage regular learning activities.</div></div>`;
+
+  // ── Suggestions ──
+  document.getElementById('suggestions').innerHTML = d.tips.map(sg=>`
+    <div class="suggestion">
+      <div class="sug-icon">${sg.icon}</div>
+      <div><div class="sug-area">${sg.area}</div><div class="sug-tip">${sg.tip}</div></div>
+    </div>`).join('');
+
+  // ── Radar chart ──
+  makeChart('radarChart', {
+    type:'radar',
+    data:{
+      labels:['Reading','Phonological','Memory','Attention'],
+      datasets:[
+        {label:d.name, data:[s.reading,s.phonological,s.memory,s.attention],
+         backgroundColor:'rgba(13,148,136,.12)', borderColor:'#0d9488', borderWidth:2.5,
+         pointBackgroundColor:'#0d9488', pointRadius:5},
+        {label:`Grade ${d.grade} Avg`, data:[d.grade_avg.reading,d.grade_avg.phonological,d.grade_avg.memory,d.grade_avg.attention],
+         backgroundColor:'rgba(139,92,246,.08)', borderColor:'rgba(139,92,246,.6)',
+         borderWidth:1.5, borderDash:[5,4], pointBackgroundColor:'#8b5cf6', pointRadius:3}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      scales:{r:{min:0,max:100,ticks:{stepSize:25,backdropColor:'transparent'},
+        grid:{color:'rgba(228,231,239,.8)'},angleLines:{color:'rgba(228,231,239,.6)'},
+        pointLabels:{color:'#0f1117',font:{size:12,weight:'600'}}}},
+      plugins:{legend:{position:'bottom',labels:{padding:16,boxWidth:10}}}}
+  });
+
+  // ── Score ring gauges (Scores tab) ──
+  const domainData = [
+    {key:'reading',label:'Reading',icon:'📖',color:'#0d9488',val:s.reading},
+    {key:'phonological',label:'Phonological',icon:'🔊',color:'#3b82f6',val:s.phonological},
+    {key:'memory',label:'Memory',icon:'🧩',color:'#8b5cf6',val:s.memory},
+    {key:'attention',label:'Attention',icon:'🎯',color:'#f59e0b',val:s.attention}
+  ];
+  document.getElementById('score-gauges').innerHTML = domainData.map(dom=>`
+    <div class="sg-card">
+      <div class="sg-icon">${dom.icon}</div>
+      <div class="sg-label">${dom.label}</div>
+      <div class="sg-ring">
+        <svg viewBox="0 0 88 88">
+          <circle class="sg-ring-bg" cx="44" cy="44" r="35"/>
+          <circle class="sg-ring-fill" cx="44" cy="44" r="35" stroke="${dom.color}" style="stroke-dashoffset:${245-(245*dom.val/100)}"/>
+        </svg>
+        <div class="sg-val-wrap">
+          <div class="sg-val" style="color:${dom.color}">${dom.val}</div>
+          <div class="sg-pct">/100</div>
+        </div>
+      </div>
+      <div class="sg-interp" style="color:${scoreColor(dom.val)}">${d.interp[dom.key].label}</div>
+    </div>`).join('');
+
+  document.getElementById('score-detail-grid').innerHTML = domainData.map(dom=>`
+    <div style="padding:1.25rem;background:var(--cream);border-radius:12px;border:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:.625rem;margin-bottom:.75rem">
+        <span style="font-size:1.25rem">${dom.icon}</span><strong>${dom.label} Assessment</strong>
+      </div>
+      <div style="font-size:2.5rem;font-weight:800;letter-spacing:-.04em;color:${dom.color};margin-bottom:.25rem">${dom.val}</div>
+      <div style="font-size:.8rem;font-weight:700;color:${scoreColor(dom.val)};margin-bottom:.875rem">${scoreLabel(dom.val)}</div>
+      <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--ink-60)">
+        <span>Grade avg: <strong style="color:var(--ink)">${d.grade_avg[dom.key]}</strong></span>
+        <span>Dataset avg: <strong style="color:var(--ink)">${dsAvg[dom.key]||'—'}</strong></span>
+      </div>
+    </div>`).join('');
+
+  // ── Histogram ──
+  const hist = d.hist ? d.hist.reading : {counts:[],edges:[]};
+  makeChart('histChart', {
+    type:'bar',
+    data:{
+      labels: hist.edges.slice(0,-1).map((e,i)=>`${e}-${hist.edges[i+1]}`),
+      datasets:[{
+        label:'All Students (Reading)',
+        data: hist.counts,
+        backgroundColor: hist.edges.slice(0,-1).map((e,i)=>{
+          const mid=(e+hist.edges[i+1])/2;
+          return Math.abs(mid-s.reading)<=5 ? '#0d9488' : 'rgba(13,148,136,.2)';
+        }),
+        borderRadius:4
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false}},
+      scales:{y:{grid:{color:'#e4e7ef'}},x:{grid:{display:false},ticks:{maxRotation:45}}}}
+  });
+
+  // ── Bar chart vs dataset avg ──
+  makeChart('barChart',{
+    type:'bar',
+    data:{
+      labels:['Reading','Phonological','Memory','Attention'],
+      datasets:[
+        {label:d.name, data:[s.reading,s.phonological,s.memory,s.attention],
+         backgroundColor:['rgba(13,148,136,.8)','rgba(59,130,246,.8)','rgba(139,92,246,.8)','rgba(245,158,11,.8)'],
+         borderRadius:6},
+        {label:'Dataset Average',
+         data:[dsAvg.reading,dsAvg.phonological,dsAvg.memory,dsAvg.attention],
+         backgroundColor:'rgba(15,17,23,.08)', borderColor:'rgba(15,17,23,.2)', borderWidth:1.5, borderRadius:6}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      scales:{y:{min:0,max:100,grid:{color:'#e4e7ef'}},x:{grid:{display:false}}},
+      plugins:{legend:{position:'bottom',labels:{padding:16,boxWidth:10}}}}
+  });
+
+  // ── ML tab ──
+  const rfPredEl = document.getElementById('rf-pred');
+  rfPredEl.textContent = d.ml_risk;
+  rfPredEl.style.color = RISK_COLORS[d.ml_risk];
+  const gbPredEl = document.getElementById('gb-pred');
+  gbPredEl.textContent = d.ml_risk;
+  gbPredEl.style.color = RISK_COLORS[d.ml_risk];
+
+  function renderProba(containerId, proba) {
+    document.getElementById(containerId).innerHTML = ['High','Moderate','Low'].map(cls=>`
+      <div class="prob-row">
+        <div class="prob-label">${cls}</div>
+        <div class="prob-bar-wrap"><div class="prob-bar-fill" data-w="${proba[cls]||0}" style="background:${RISK_COLORS[cls]}"></div></div>
+        <div class="prob-pct">${proba[cls]||0}%</div>
+      </div>`).join('');
+  }
+  renderProba('rf-proba', d.risk_proba||{});
+  renderProba('gb-proba', d.risk_proba||{});
+
+  // Feature importance
+  document.getElementById('feat-importance').innerHTML = [
+    {key:'reading',label:'Reading Score'},
+    {key:'phonological',label:'Phonological'},
+    {key:'memory',label:'Memory Score'},
+    {key:'attention',label:'Attention Score'},
+  ].map(f=>`
+    <div class="fi-row">
+      <div class="fi-label">${f.label}</div>
+      <div class="fi-bar-wrap"><div class="fi-bar" data-w="${d.feat_imp?d.feat_imp[f.key]:25}" style="width:0%"></div></div>
+      <div class="fi-pct">${d.feat_imp?d.feat_imp[f.key]:25}%</div>
+    </div>`).join('');
+
+  makeChart('probChart',{
+    type:'doughnut',
+    data:{
+      labels:Object.keys(d.risk_proba||{}),
+      datasets:[{data:Object.values(d.risk_proba||{}),
+        backgroundColor:Object.keys(d.risk_proba||{}).map(k=>RISK_BG[k]),
+        borderColor:Object.keys(d.risk_proba||{}).map(k=>RISK_COLORS[k]),
+        borderWidth:2, hoverOffset:8}]
+    },
+    options:{responsive:true,maintainAspectRatio:true,cutout:'68%',
+      plugins:{legend:{position:'bottom',labels:{padding:16,boxWidth:10}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed}%`}}}}
+  });
+
+  const rd = d.risk_dist||{};
+  const total = Object.values(rd).reduce((a,b)=>a+b,0);
+  makeChart('riskDistChart',{
+    type:'doughnut',
+    data:{labels:Object.keys(rd).map(k=>`${k} (${rd[k]})`),
+      datasets:[{data:Object.values(rd),
+        backgroundColor:Object.keys(rd).map(k=>RISK_BG[k]),
+        borderColor:Object.keys(rd).map(k=>RISK_COLORS[k]),
+        borderWidth:2, hoverOffset:8}]
+    },
+    options:{responsive:true,maintainAspectRatio:true,cutout:'60%',
+      plugins:{legend:{position:'bottom',labels:{padding:16,boxWidth:10}}}}
+  });
+
+  document.getElementById('risk-dist-table').innerHTML = `
+    <table style="width:100%;font-size:.875rem;border-collapse:collapse">
+      <thead><tr>
+        <th style="text-align:left;padding:.5rem .75rem;border-bottom:2px solid var(--border);font-size:.72rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em">Risk</th>
+        <th style="text-align:right;padding:.5rem .75rem;border-bottom:2px solid var(--border);font-size:.72rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em">Students</th>
+        <th style="text-align:right;padding:.5rem .75rem;border-bottom:2px solid var(--border);font-size:.72rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em">%</th>
+      </tr></thead>
+      <tbody>${Object.entries(rd).map(([k,v])=>`
+        <tr>
+          <td style="padding:.625rem .75rem;border-bottom:1px solid var(--border)">
+            <span style="display:inline-block;padding:.2rem .75rem;border-radius:100px;font-size:.78rem;font-weight:700;background:${RISK_BG[k]};color:${RISK_TEXT[k]}">${k}</span>
+          </td>
+          <td style="padding:.625rem .75rem;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);font-weight:600">${v}</td>
+          <td style="padding:.625rem .75rem;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);color:var(--ink-60)">${((v/total)*100).toFixed(1)}%</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  // ── Comparisons tab ──
+  document.getElementById('grade-comp-sub').textContent = `Comparing against ${d.grade_avg.n} Grade ${d.grade} peers`;
+  document.getElementById('school-comp-sub').textContent = `Comparing against ${d.school_avg.n} students at ${d.school}`;
+  document.getElementById('school-risk-sub').textContent = `Risk distribution across ${d.school_avg.n} students at ${d.school}`;
+
+  makeChart('gradeCompChart',{
+    type:'bar',
+    data:{labels:['Reading','Phonological','Memory','Attention'],
+      datasets:[
+        {label:d.name, data:[s.reading,s.phonological,s.memory,s.attention], backgroundColor:'rgba(13,148,136,.8)', borderRadius:6},
+        {label:`Grade ${d.grade} Avg (n=${d.grade_avg.n})`,
+         data:[d.grade_avg.reading,d.grade_avg.phonological,d.grade_avg.memory,d.grade_avg.attention],
+         backgroundColor:'rgba(59,130,246,.4)', borderRadius:6}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      scales:{y:{min:0,max:100,grid:{color:'#e4e7ef'}},x:{grid:{display:false}}},
+      plugins:{legend:{position:'bottom',labels:{padding:16,boxWidth:10}}}}
+  });
+
+  const doms = ['reading','phonological','memory','attention'];
+  const domLabels = {reading:'Reading',phonological:'Phonological',memory:'Memory',attention:'Attention'};
+  document.getElementById('comp-table-el').innerHTML = `
+    <thead><tr>
+      <th>Domain</th><th>Your Score</th>
+      <th>Grade ${d.grade}</th><th>Age ${d.age}</th>
+      <th>${d.school}</th><th>Dataset</th>
+    </tr></thead>
+    <tbody>${doms.map(dom=>`
+      <tr>
+        <td style="font-weight:600">${domLabels[dom]}</td>
+        <td><span class="sc-chip" style="background:${RISK_BG.Low};color:${scoreColor(s[dom])}">${s[dom]}</span></td>
+        <td>${d.grade_avg[dom]} ${diff(s[dom],d.grade_avg[dom])}</td>
+        <td>${d.age_avg[dom]}   ${diff(s[dom],d.age_avg[dom])}</td>
+        <td>${d.school_avg[dom]} ${diff(s[dom],d.school_avg[dom])}</td>
+        <td>${dsAvg[dom]||'—'}  ${diff(s[dom],dsAvg[dom]||70)}</td>
+      </tr>`).join('')}
+    </tbody>`;
+
+  makeChart('schoolChart',{
+    type:'radar',
+    data:{labels:['Reading','Phonological','Memory','Attention'],
+      datasets:[
+        {label:d.name, data:[s.reading,s.phonological,s.memory,s.attention],
+         backgroundColor:'rgba(13,148,136,.12)', borderColor:'#0d9488', borderWidth:2, pointRadius:4},
+        {label:d.school, data:[d.school_avg.reading,d.school_avg.phonological,d.school_avg.memory,d.school_avg.attention],
+         backgroundColor:'rgba(245,158,11,.08)', borderColor:'rgba(245,158,11,.7)',
+         borderWidth:1.5, borderDash:[4,3], pointRadius:3}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:true,
+      scales:{r:{min:0,max:100,ticks:{stepSize:25,backdropColor:'transparent'},
+        grid:{color:'rgba(228,231,239,.8)'},angleLines:{color:'rgba(228,231,239,.6)'},
+        pointLabels:{color:'#0f1117',font:{size:11}}}},
+      plugins:{legend:{position:'bottom',labels:{padding:16,boxWidth:10}}}}
+  });
+
+  const srd = d.school_risk||{};
+  makeChart('schoolRiskChart',{
+    type:'doughnut',
+    data:{labels:Object.keys(srd).map(k=>`${k} (${srd[k]})`),
+      datasets:[{data:Object.values(srd),
+        backgroundColor:Object.keys(srd).map(k=>RISK_BG[k]),
+        borderColor:Object.keys(srd).map(k=>RISK_COLORS[k]),
+        borderWidth:2, hoverOffset:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:true,cutout:'60%',
+      plugins:{legend:{position:'bottom',labels:{padding:12,boxWidth:10}}}}
+  });
+
+  // ── Report tab ──
+  document.getElementById('report-eval').textContent   = d.eval_note;
+  document.getElementById('report-date').textContent   = d.date;
+  document.getElementById('report-school').textContent = d.school;
+  document.getElementById('report-cid').textContent    = d.child_id;
+
+  document.getElementById('report-card').innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:2px solid var(--border)">
+      <div>
+        <div style="font-size:.72rem;font-weight:700;color:var(--ink-30);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.25rem">SCREENING REPORT</div>
+        <div style="font-family:var(--serif);font-size:1.75rem;letter-spacing:-.02em">${d.name}</div>
+        <div style="color:var(--ink-60);font-size:.875rem;margin-top:.375rem">${d.child_id} · Grade ${d.grade} · Age ${d.age} · ${d.gender}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:.72rem;font-weight:700;color:var(--ink-30);text-transform:uppercase;margin-bottom:.375rem">RISK LEVEL</div>
+        <div style="font-size:1.5rem;font-weight:800;padding:.5rem 1.5rem;border-radius:100px;background:${RISK_BG[d.actual_risk]};color:${RISK_TEXT[d.actual_risk]};border:2px solid ${RISK_COLORS[d.actual_risk]}55">${d.actual_risk.toUpperCase()}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem">
+      ${[{icon:'📖',label:'Reading',val:s.reading},{icon:'🔊',label:'Phonological',val:s.phonological},
+         {icon:'🧩',label:'Memory',val:s.memory},{icon:'🎯',label:'Attention',val:s.attention}]
+        .map(sc=>`<div style="text-align:center;padding:1rem;background:var(--cream);border-radius:12px;border:1px solid var(--border)">
+          <div style="font-size:1.25rem;margin-bottom:.5rem">${sc.icon}</div>
+          <div style="font-size:.7rem;font-weight:700;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.375rem">${sc.label}</div>
+          <div style="font-size:1.75rem;font-weight:800;color:${scoreColor(sc.val)};letter-spacing:-.04em">${sc.val}</div>
+          <div style="font-size:.72rem;font-weight:600;color:${scoreColor(sc.val)};margin-top:.15rem">${scoreLabel(sc.val)}</div>
+        </div>`).join('')}
+    </div>
+    <div>
+      <div style="font-size:.8rem;font-weight:700;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.75rem">RECOMMENDATIONS</div>
+      ${d.tips.map(sg=>`<div style="display:flex;gap:.75rem;margin-bottom:.625rem;padding:.875rem;background:var(--cream);border-radius:10px;border:1px solid var(--border)">
+        <span>${sg.icon}</span>
+        <div><strong style="font-size:.82rem;color:var(--teal)">${sg.area}:</strong>
+          <span style="font-size:.875rem;color:var(--ink-60)"> ${sg.tip}</span></div>
+      </div>`).join('')}
+    </div>`;
+
+  // ── Animate bars ──
+  setTimeout(()=>{
+    document.querySelectorAll('.prob-bar-fill, .fi-bar').forEach(el=>{ el.style.width=(el.dataset.w||0)+'%'; });
+  }, 500);
+}
+
+// ── Entry point: data already in STUDENT_DATA from Flask ──
+function load() {
+  try {
+    document.getElementById('loading').style.display   = 'none';
+    document.getElementById('tab-content').style.display = 'block';
+    populate(STUDENT_DATA);
+  } catch(e) {
+    console.error(e);
+    document.getElementById('loading').innerHTML =
+      '<p style="color:var(--coral)">Error rendering. <a href="/login" style="color:var(--teal)">Go back</a></p>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', load);
+</script>
+</body>
+</html>
